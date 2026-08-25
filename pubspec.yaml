@@ -1,0 +1,46 @@
+name: calc_elec_app
+description: Application mobile de 10 calculateurs électriques indispensables.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  flutter_launcher_icons: ^0.13.1
+  flutter_native_splash: ^2.4.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icon/app_icon.png
+    - assets/icon/app_icon_foreground.png
+
+# --- Icône de l'application (Android uniquement — ios: false) ---
+# Commande : flutter pub run flutter_launcher_icons
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/app_icon.png"
+  min_sdk_android: 21
+  adaptive_icon_background: "#151E2C"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+
+# --- Splash screen ---
+# Commande : flutter pub run flutter_native_splash:create
+flutter_native_splash:
+  color: "#151E2C"
+  image: assets/icon/app_icon_foreground.png
+  android_12:
+    color: "#151E2C"
+    image: assets/icon/app_icon_foreground.png
+  android: true
+  ios: false
