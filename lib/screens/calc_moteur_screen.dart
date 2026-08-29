@@ -18,15 +18,35 @@ class _CalcMoteurScreenState extends State<CalcMoteurScreen> {
   static const color = AppColors.orange;
 
   @override
+  void dispose() {
+    _p.dispose();
+    _u.dispose();
+    _cos.dispose();
+    _rendement.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = parseField(_p);
     final u = parseField(_u) ?? 400;
     final cos = parseField(_cos) ?? 0.85;
     final rendement = parseField(_rendement) ?? 0.9;
 
+    String? error;
+    if (p != null && p < 0) {
+      error = "La puissance utile (P) ne peut pas être négative.";
+    } else if (u <= 0) {
+      error = "La tension (U) doit être strictement positive.";
+    } else if (cos <= 0 || cos > 1) {
+      error = "Le facteur de puissance (cos φ) doit être compris entre 0 (exclu) et 1.";
+    } else if (rendement <= 0 || rendement > 1) {
+      error = "Le rendement (η) doit être compris entre 0 (exclu) et 1 (soit 0 à 100%).";
+    }
+
     double? inCourant;
     double? pAbsorbee;
-    if (p != null && u != 0 && cos != 0 && rendement != 0) {
+    if (error == null && p != null && u != 0 && cos != 0 && rendement != 0) {
       final pW = p * 1000;
       pAbsorbee = pW / rendement;
       inCourant = _phase == 0
@@ -36,8 +56,7 @@ class _CalcMoteurScreenState extends State<CalcMoteurScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text("Dimensionnement moteur")),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: ResponsiveCalcBody(
         children: [
           InfoBanner(
             text: _phase == 0
@@ -57,6 +76,7 @@ class _CalcMoteurScreenState extends State<CalcMoteurScreen> {
           CalcField(label: "Facteur de puissance (cos φ)", unit: "", controller: _cos, color: color, onChanged: () => setState(() {})),
           CalcField(label: "Rendement (η)", unit: "", controller: _rendement, color: color, onChanged: () => setState(() {})),
           const SizedBox(height: 8),
+          if (error != null) ErrorBanner(text: error),
           if (inCourant != null) ...[
             ResultCard(label: "Courant nominal (In)", value: "${fmt(inCourant)} A", color: color, primary: true),
             ResultCard(label: "Puissance absorbée (réseau)", value: "${fmt(pAbsorbee! / 1000, decimals: 2)} kW", color: color),

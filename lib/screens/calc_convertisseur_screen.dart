@@ -21,6 +21,12 @@ class _CalcConvertisseurScreenState extends State<CalcConvertisseurScreen> {
   int _uniteDepart = 0;
   static const color = AppColors.accent;
 
+  @override
+  void dispose() {
+    _valeur.dispose();
+    super.dispose();
+  }
+
   final List<_UnitCategory> _categories = [
     _UnitCategory("Puissance", ["W", "kW", "MW", "CV/HP"], [1, 1000, 1000000, 735.5]),
     _UnitCategory("Énergie", ["Wh", "kWh", "MWh", "J"], [1, 1000, 1000000, 1 / 3600]),
@@ -38,8 +44,7 @@ class _CalcConvertisseurScreenState extends State<CalcConvertisseurScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text("Convertisseur d'unités")),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: ResponsiveCalcBody(
         children: [
           const InfoBanner(
             text: "Choisis une catégorie et une unité de départ : les équivalences dans "

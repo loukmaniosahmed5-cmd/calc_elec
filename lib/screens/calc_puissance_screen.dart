@@ -17,20 +17,36 @@ class _CalcPuissanceScreenState extends State<CalcPuissanceScreen> {
   static const color = AppColors.yellow;
 
   @override
+  void dispose() {
+    _u.dispose();
+    _i.dispose();
+    _cos.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final u = parseField(_u);
     final i = parseField(_i);
     final cos = parseField(_cos) ?? 1;
 
+    String? error;
+    if (u != null && u <= 0) {
+      error = "La tension (U) doit être strictement positive.";
+    } else if (i != null && i < 0) {
+      error = "Le courant (I) ne peut pas être négatif.";
+    } else if (cos <= 0 || cos > 1) {
+      error = "Le facteur de puissance (cos φ) doit être compris entre 0 (exclu) et 1.";
+    }
+
     double? p;
-    if (u != null && i != null) {
+    if (error == null && u != null && i != null) {
       p = _phase == 0 ? u * i * cos : sqrt(3) * u * i * cos;
     }
 
     return Scaffold(
       appBar: AppBar(title: const Text("Puissance électrique")),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: ResponsiveCalcBody(
         children: [
           InfoBanner(
             text: _phase == 0
@@ -49,6 +65,7 @@ class _CalcPuissanceScreenState extends State<CalcPuissanceScreen> {
           CalcField(label: "Courant (I)", unit: "A", controller: _i, color: color, onChanged: () => setState(() {})),
           CalcField(label: "Facteur de puissance (cos φ)", unit: "", controller: _cos, color: color, onChanged: () => setState(() {})),
           const SizedBox(height: 8),
+          if (error != null) ErrorBanner(text: error),
           if (p != null) ...[
             ResultCard(label: "Puissance active (P)", value: "${fmt(p)} W", color: color, primary: true),
             ResultCard(label: "En kW", value: "${fmt(p / 1000, decimals: 3)} kW", color: color),

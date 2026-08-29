@@ -15,13 +15,30 @@ class _CalcConsommationScreenState extends State<CalcConsommationScreen> {
   static const color = AppColors.orange;
 
   @override
+  void dispose() {
+    _p.dispose();
+    _h.dispose();
+    _prix.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = parseField(_p); // en W
     final h = parseField(_h); // heures/jour
     final prix = parseField(_prix) ?? 0;
 
+    String? error;
+    if (p != null && p < 0) {
+      error = "La puissance de l'appareil ne peut pas être négative.";
+    } else if (h != null && (h < 0 || h > 24)) {
+      error = "L'utilisation par jour doit être comprise entre 0 et 24 heures.";
+    } else if (prix < 0) {
+      error = "Le prix du kWh ne peut pas être négatif.";
+    }
+
     double? kwhJour, kwhMois, kwhAn, coutJour, coutMois, coutAn;
-    if (p != null && h != null) {
+    if (error == null && p != null && h != null) {
       kwhJour = (p * h) / 1000;
       kwhMois = kwhJour * 30;
       kwhAn = kwhJour * 365;
@@ -32,8 +49,7 @@ class _CalcConsommationScreenState extends State<CalcConsommationScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text("Consommation électrique")),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: ResponsiveCalcBody(
         children: [
           const InfoBanner(
             text: "Énergie (kWh) = Puissance (kW) × Durée d'utilisation (h). "
@@ -44,6 +60,7 @@ class _CalcConsommationScreenState extends State<CalcConsommationScreen> {
           CalcField(label: "Utilisation par jour", unit: "h/j", controller: _h, color: color, onChanged: () => setState(() {})),
           CalcField(label: "Prix du kWh", unit: "€", controller: _prix, color: color, onChanged: () => setState(() {})),
           const SizedBox(height: 8),
+          if (error != null) ErrorBanner(text: error),
           if (kwhJour != null) ...[
             ResultCard(label: "Consommation par jour", value: "${fmt(kwhJour)} kWh — ${fmt(coutJour!, decimals: 2)} €", color: color, primary: true),
             ResultCard(label: "Par mois (30 j)", value: "${fmt(kwhMois!)} kWh — ${fmt(coutMois!, decimals: 2)} €", color: color),

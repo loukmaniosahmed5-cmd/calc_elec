@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../main.dart';
 import '../widgets/calc_widgets.dart';
@@ -22,16 +23,40 @@ class _CalcChuteTensionScreenState extends State<CalcChuteTensionScreen> {
   double get _rho => _materiau == 0 ? 0.023 : 0.037;
 
   @override
+  void dispose() {
+    _l.dispose();
+    _i.dispose();
+    _s.dispose();
+    _u.dispose();
+    _cos.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l = parseField(_l);
     final i = parseField(_i);
     final s = parseField(_s);
     final u = parseField(_u) ?? 230;
     final cos = parseField(_cos) ?? 1;
-    final b = _phase == 0 ? 2 : 1; // coefficient aller-retour (mono) / triphasé équilibré
+    // Coefficient : 2 (aller-retour) en monophasé, √3 en triphasé équilibré.
+    final b = _phase == 0 ? 2.0 : sqrt(3);
+
+    String? error;
+    if (u <= 0) {
+      error = "La tension nominale (U) doit être strictement positive.";
+    } else if (l != null && l < 0) {
+      error = "La longueur du câble ne peut pas être négative.";
+    } else if (i != null && i < 0) {
+      error = "Le courant (I) ne peut pas être négatif.";
+    } else if (s != null && s <= 0) {
+      error = "La section du câble (S) doit être strictement positive.";
+    } else if (cos <= 0 || cos > 1) {
+      error = "Le facteur de puissance (cos φ) doit être compris entre 0 (exclu) et 1.";
+    }
 
     double? deltaU, deltaUPct;
-    if (l != null && i != null && s != null && s != 0) {
+    if (error == null && l != null && i != null && s != null && s != 0) {
       deltaU = b * _rho * (l / s) * i * cos;
       deltaUPct = (deltaU / u) * 100;
     }
@@ -53,8 +78,7 @@ class _CalcChuteTensionScreenState extends State<CalcChuteTensionScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text("Chute de tension")),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: ResponsiveCalcBody(
         children: [
           const InfoBanner(
             text: "ΔU = b × ρ × (L/S) × I × cos φ — NF C 15-100 : limite 3% pour l'éclairage, "
@@ -81,6 +105,7 @@ class _CalcChuteTensionScreenState extends State<CalcChuteTensionScreen> {
           CalcField(label: "Section du câble (S)", unit: "mm²", controller: _s, color: color, onChanged: () => setState(() {})),
           CalcField(label: "Facteur de puissance (cos φ)", unit: "", controller: _cos, color: color, onChanged: () => setState(() {})),
           const SizedBox(height: 8),
+          if (error != null) ErrorBanner(text: error),
           if (deltaU != null) ...[
             ResultCard(label: "Chute de tension", value: "${fmt(deltaU)} V", color: statusColor, primary: true),
             ResultCard(label: "En pourcentage", value: "${fmt(deltaUPct!)} %", color: statusColor),

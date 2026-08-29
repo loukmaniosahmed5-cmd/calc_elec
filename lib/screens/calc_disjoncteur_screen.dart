@@ -17,13 +17,27 @@ class _CalcDisjoncteurScreenState extends State<CalcDisjoncteurScreen> {
   static const List<double> calibres = [2.0, 4.0, 6.0, 10.0, 16.0, 20.0, 25.0, 32.0, 40.0, 50.0, 63.0, 80.0, 100.0];
 
   @override
+  void dispose() {
+    _ib.dispose();
+    _iz.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final ib = parseField(_ib); // courant d'emploi
     final iz = parseField(_iz); // courant admissible du câble (optionnel)
 
+    String? error;
+    if (ib != null && ib < 0) {
+      error = "Le courant d'emploi (Ib) ne peut pas être négatif.";
+    } else if (iz != null && iz < 0) {
+      error = "Le courant admissible du câble (Iz) ne peut pas être négatif.";
+    }
+
     double? inCalibre;
     String? warning;
-    if (ib != null) {
+    if (error == null && ib != null) {
       for (final c in calibres) {
         if (c >= ib) {
           inCalibre = c;
@@ -39,8 +53,7 @@ class _CalcDisjoncteurScreenState extends State<CalcDisjoncteurScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text("Choix du disjoncteur")),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: ResponsiveCalcBody(
         children: [
           const InfoBanner(
             text: "Règle NF C 15-100 : Ib ≤ In ≤ Iz — le calibre du disjoncteur (In) doit être "
@@ -51,6 +64,7 @@ class _CalcDisjoncteurScreenState extends State<CalcDisjoncteurScreen> {
           CalcField(label: "Courant d'emploi du circuit (Ib)", unit: "A", controller: _ib, color: color, onChanged: () => setState(() {})),
           CalcField(label: "Courant admissible du câble (Iz) — optionnel", unit: "A", controller: _iz, color: color, onChanged: () => setState(() {})),
           const SizedBox(height: 8),
+          if (error != null) ErrorBanner(text: error),
           if (inCalibre != null)
             ResultCard(label: "Calibre de disjoncteur à choisir (In)", value: "${fmt(inCalibre, decimals: 0)} A", color: color, primary: true),
           if (warning != null)

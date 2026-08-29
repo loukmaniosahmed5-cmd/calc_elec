@@ -17,10 +17,25 @@ class _CalcOhmScreenState extends State<CalcOhmScreen> {
   void _recalc() => setState(() {});
 
   @override
+  void dispose() {
+    _u.dispose();
+    _i.dispose();
+    _r.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final u = parseField(_u);
     final i = parseField(_i);
     final r = parseField(_r);
+
+    String? error;
+    if ((u != null && u < 0) || (i != null && i < 0) || (r != null && r < 0)) {
+      error = "Les valeurs de U, I et R ne peuvent pas être négatives.";
+    } else if (r != null && r == 0) {
+      error = "La résistance (R) doit être strictement supérieure à 0.";
+    }
 
     String? resultLabel;
     double? resultVal;
@@ -28,7 +43,9 @@ class _CalcOhmScreenState extends State<CalcOhmScreen> {
     double? power;
 
     // On calcule la grandeur manquante à partir des deux autres.
-    if (u == null && i != null && r != null) {
+    if (error != null) {
+      // Entrées invalides : on n'affiche aucun résultat.
+    } else if (u == null && i != null && r != null) {
       resultLabel = "Tension U";
       resultVal = i * r;
       resultUnit = "V";
@@ -52,8 +69,7 @@ class _CalcOhmScreenState extends State<CalcOhmScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text("Loi d'Ohm")),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: ResponsiveCalcBody(
         children: [
           const InfoBanner(
             text: "Renseigne deux valeurs parmi U, I et R : la troisième se calcule "
@@ -64,6 +80,7 @@ class _CalcOhmScreenState extends State<CalcOhmScreen> {
           CalcField(label: "Courant (I)", unit: "A", controller: _i, color: color, onChanged: _recalc),
           CalcField(label: "Résistance (R)", unit: "Ω", controller: _r, color: color, onChanged: _recalc),
           const SizedBox(height: 8),
+          if (error != null) ErrorBanner(text: error),
           if (resultLabel != null && resultVal != null)
             ResultCard(label: resultLabel, value: "${fmt(resultVal)} ${resultUnit!.split(' ').first}", color: color, primary: true),
           if (power != null)

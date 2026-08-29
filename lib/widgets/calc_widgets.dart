@@ -195,6 +195,58 @@ class InfoBanner extends StatelessWidget {
   }
 }
 
+/// Centre le contenu et limite sa largeur maximale sur grand écran
+/// (tablette, écran large en paysage) pour éviter que les champs de
+/// saisie ne s'étirent excessivement. Sur téléphone (largeur < 480),
+/// le comportement est identique à un ListView classique pleine largeur.
+class ResponsiveCalcBody extends StatelessWidget {
+  final List<Widget> children;
+  const ResponsiveCalcBody({super.key, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: children,
+        ),
+      ),
+    );
+  }
+}
+
+/// Bandeau d'erreur affiché quand une valeur saisie est physiquement
+/// incohérente (négative, hors plage, etc.), à la place du résultat.
+class ErrorBanner extends StatelessWidget {
+  final String text;
+  const ErrorBanner({super.key, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.redAccent.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.redAccent.withOpacity(0.4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text, style: const TextStyle(color: Colors.redAccent, fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Parse une valeur numérique depuis un champ, retourne null si vide/invalide.
 double? parseField(TextEditingController c) {
   if (c.text.trim().isEmpty) return null;

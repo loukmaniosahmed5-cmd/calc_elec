@@ -1,9 +1,7 @@
-// This is a basic Flutter widget test.
+// Smoke test de l'application Calculateurs Électriques.
 //
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// Vérifie que l'app se lance correctement, affiche l'écran d'accueil avec
+// ses 10 calculateurs, et que la navigation vers un calculateur fonctionne.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,20 +9,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:calc_elec_app/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('CalcElecApp affiche l\'accueil avec les 10 calculateurs', (WidgetTester tester) async {
+    await tester.pumpWidget(const CalcElecApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    // Le titre de l'app bar est présent.
+    expect(find.text('Calculateurs Électriques'), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    // Quelques calculateurs clés sont bien listés sur l'accueil.
+    expect(find.text("Loi d'Ohm"), findsOneWidget);
+    expect(find.text('Puissance électrique'), findsOneWidget);
+    expect(find.text('Chute de tension'), findsOneWidget);
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('Navigation vers la Loi d\'Ohm depuis l\'accueil', (WidgetTester tester) async {
+    await tester.pumpWidget(const CalcElecApp());
+
+    await tester.tap(find.text("Loi d'Ohm"));
+    await tester.pumpAndSettle();
+
+    // On doit se retrouver sur l'écran du calculateur avec ses 3 champs.
+    expect(find.text('Tension (U)'), findsOneWidget);
+    expect(find.text('Courant (I)'), findsOneWidget);
+    expect(find.text('Résistance (R)'), findsOneWidget);
   });
 }

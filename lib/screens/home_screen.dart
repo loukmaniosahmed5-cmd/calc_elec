@@ -71,18 +71,27 @@ class HomeScreen extends StatelessWidget {
           ],
         ),
       ),
-      body: GridView.builder(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(context).padding.bottom + 24),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 0.92,
-        ),
-        itemCount: items.length,
-        itemBuilder: (context, i) {
-          final item = items[i];
-          return _CalcCard(item: item);
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          // Nombre de colonnes adapté à la largeur disponible :
+          // téléphone (2), tablette portrait (3), tablette paysage / grand écran (4).
+          final width = constraints.maxWidth;
+          final crossAxisCount = width >= 900 ? 4 : (width >= 600 ? 3 : 2);
+
+          return GridView.builder(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(context).padding.bottom + 24),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 0.92,
+            ),
+            itemCount: items.length,
+            itemBuilder: (context, i) {
+              final item = items[i];
+              return _CalcCard(item: item);
+            },
+          );
         },
       ),
     );

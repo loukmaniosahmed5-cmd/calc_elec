@@ -16,15 +16,35 @@ class _CalcSolaireScreenState extends State<CalcSolaireScreen> {
   static const color = AppColors.yellow;
 
   @override
+  void dispose() {
+    _conso.dispose();
+    _irradiation.dispose();
+    _rendement.dispose();
+    _puissancePanneau.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final conso = parseField(_conso);
     final irradiation = parseField(_irradiation) ?? 4;
     final rendement = parseField(_rendement) ?? 75;
     final pPanneau = parseField(_puissancePanneau) ?? 400;
 
+    String? error;
+    if (conso != null && conso < 0) {
+      error = "La consommation journalière ne peut pas être négative.";
+    } else if (irradiation <= 0) {
+      error = "L'irradiation moyenne doit être strictement positive.";
+    } else if (rendement <= 0 || rendement > 100) {
+      error = "Le rendement du système doit être compris entre 0 (exclu) et 100%.";
+    } else if (pPanneau < 0) {
+      error = "La puissance d'un panneau ne peut pas être négative.";
+    }
+
     double? puissanceCrete;
     double? nbPanneaux;
-    if (conso != null && irradiation != 0 && rendement != 0) {
+    if (error == null && conso != null && irradiation != 0 && rendement != 0) {
       puissanceCrete = conso / (irradiation * (rendement / 100));
       if (pPanneau != 0) {
         nbPanneaux = (puissanceCrete / pPanneau);
@@ -33,13 +53,13 @@ class _CalcSolaireScreenState extends State<CalcSolaireScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text("Dimensionnement solaire")),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: ResponsiveCalcBody(
         children: [
           const InfoBanner(
             text: "Puissance crête (Wc) = Consommation journalière / (Irradiation moyenne × "
                 "Rendement du système). L'irradiation s'exprime en heures d'ensoleillement "
-                "équivalent par jour (varie selon la région, 3 à 5,5 h/j en France).",
+                "équivalent par jour : renseigne la valeur de ta région (souvent disponible "
+                "auprès d'un service météo local ou d'une carte d'irradiation solaire).",
             color: color,
           ),
           CalcField(label: "Consommation journalière", unit: "Wh/j", controller: _conso, color: color, onChanged: () => setState(() {})),
@@ -47,6 +67,7 @@ class _CalcSolaireScreenState extends State<CalcSolaireScreen> {
           CalcField(label: "Rendement global du système", unit: "%", controller: _rendement, color: color, onChanged: () => setState(() {})),
           CalcField(label: "Puissance d'un panneau", unit: "Wc", controller: _puissancePanneau, color: color, onChanged: () => setState(() {})),
           const SizedBox(height: 8),
+          if (error != null) ErrorBanner(text: error),
           if (puissanceCrete != null) ...[
             ResultCard(label: "Puissance crête nécessaire", value: "${fmt(puissanceCrete)} Wc (${fmt(puissanceCrete / 1000, decimals: 2)} kWc)", color: color, primary: true),
             if (nbPanneaux != null)

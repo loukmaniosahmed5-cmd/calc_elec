@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../main.dart';
 import '../widgets/calc_widgets.dart';
@@ -30,19 +31,43 @@ class _CalcSectionCableScreenState extends State<CalcSectionCableScreen> {
   double get _rho => _materiau == 0 ? 0.023 : 0.037;
 
   @override
+  void dispose() {
+    _l.dispose();
+    _i.dispose();
+    _u.dispose();
+    _cos.dispose();
+    _deltaMax.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l = parseField(_l);
     final i = parseField(_i);
     final u = parseField(_u) ?? 230;
     final cos = parseField(_cos) ?? 1;
     final deltaMaxPct = parseField(_deltaMax) ?? 3;
-    final b = _phase == 0 ? 2 : 1;
+    // Coefficient : 2 (aller-retour) en monophasé, √3 en triphasé équilibré.
+    final b = _phase == 0 ? 2.0 : sqrt(3);
+
+    String? error;
+    if (u <= 0) {
+      error = "La tension nominale (U) doit être strictement positive.";
+    } else if (l != null && l < 0) {
+      error = "La longueur du câble ne peut pas être négative.";
+    } else if (i != null && i < 0) {
+      error = "Le courant d'emploi (I) ne peut pas être négatif.";
+    } else if (cos <= 0 || cos > 1) {
+      error = "Le facteur de puissance (cos φ) doit être compris entre 0 (exclu) et 1.";
+    } else if (deltaMaxPct <= 0) {
+      error = "La chute de tension maximale admise doit être strictement positive.";
+    }
 
     double? sMinChuteTension;
     double? sMinAmpacite;
     double? sRetenue;
 
-    if (l != null && i != null) {
+    if (error == null && l != null && i != null) {
       final deltaMaxV = (deltaMaxPct / 100) * u;
       if (deltaMaxV > 0) {
         sMinChuteTension = (b * _rho * l * i * cos) / deltaMaxV;
@@ -66,8 +91,7 @@ class _CalcSectionCableScreenState extends State<CalcSectionCableScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text("Section de câble")),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: ResponsiveCalcBody(
         children: [
           const InfoBanner(
             text: "Calcul selon deux contraintes NF C 15-100 : la chute de tension maximale "
@@ -95,6 +119,7 @@ class _CalcSectionCableScreenState extends State<CalcSectionCableScreen> {
           CalcField(label: "Facteur de puissance (cos φ)", unit: "", controller: _cos, color: color, onChanged: () => setState(() {})),
           CalcField(label: "Chute de tension max admise", unit: "%", controller: _deltaMax, color: color, onChanged: () => setState(() {})),
           const SizedBox(height: 8),
+          if (error != null) ErrorBanner(text: error),
           if (sMinChuteTension != null) ...[
             ResultCard(label: "Section minimale (chute de tension)", value: "${fmt(sMinChuteTension, decimals: 2)} mm²", color: color),
             if (sMinAmpacite != null)
